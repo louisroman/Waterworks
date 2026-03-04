@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Waterworks</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', sans-serif; background: #1a3a4a; color: #e8e0d0; min-height: 100vh; }
+main { max-width: min(960px, 96vw); margin: 0 auto; padding: 1rem; }
+
+.screen { display: none; }
+.screen.active { display: block; }
+
+h1 { text-align: center; font-size: clamp(1.6rem, 4vw, 2.8rem); color: #f4c97a; margin-bottom: 0.4rem; letter-spacing: 2px; }
+h2 { font-size: clamp(1.1rem, 2.5vw, 1.8rem); color: #f4c97a; margin-bottom: 0.75rem; }
+h3 { font-size: clamp(0.9rem, 1.8vw, 1.2rem); color: #b8ccd8; margin-bottom: 0.4rem; }
+
+button {
+  display: inline-block; padding: 0.6rem 1.2rem; border: none;
+  border-radius: 6px; font-size: 1rem; cursor: pointer; font-weight: bold;
+  transition: transform 0.1s, opacity 0.1s;
+}
+button:active { transform: scale(0.96); }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-primary { background: #e8a020; color: #1a2000; }
+.btn-secondary { background: #2a4a5a; color: #e8e0d0; border: 1px solid #4a6a7a; }
+.btn-danger { background: #8b2020; color: #fff; }
+.btn-success { background: #1a7a3a; color: #fff; }
+.btn-full { width: 100%; font-size: 1.1rem; padding: 0.9rem; margin-top: 0.4rem; }
+.btn-team { width: 100%; margin: 0.3rem 0; font-size: 1.05rem; padding: 0.75rem; }
+
+input[type="text"] {
+  width: 100%; padding: 0.5rem 0.75rem; background: #0e2535;
+  border: 1px solid #3a5a6a; border-radius: 6px; color: #e8e0d0;
+  font-size: 1rem; margin-bottom: 0.5rem;
+}
+select {
+  padding: 0.5rem 0.75rem; background: #0e2535;
+  border: 1px solid #3a5a6a; border-radius: 6px; color: #e8e0d0;
+  font-size: 1rem; margin-bottom: 1rem; width: 100%;
+}
+label { display: block; font-size: 0.9rem; color: #b8ccd8; margin-bottom: 0.3rem; }
+
+/* Cards */
+.card {
+  display: inline-flex; flex-direction: column; align-items: center;
+  justify-content: center;
+  width: clamp(66px, 11vw, 100px); height: clamp(98px, 16.5vw, 150px);
+  border-radius: 8px; cursor: pointer; border: 2px solid transparent;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+  position: relative; margin: 3px; user-select: none; flex-shrink: 0;
+}
+.card:hover { transform: translateY(-6px); }
+.card.selected {
+  border-color: #7ad4ff; box-shadow: 0 0 0 2px rgba(122,212,255,0.35);
+  transform: translateY(-8px);
+}
+.card.good { background: #6b3010; border-color: #9a5020; }
+.card.leak { background: #323244; border-color: #5a5a70; }
+.card.wrench-card { background: #2a3a2a; border-color: #4a6a4a; }
+.card-label { font-size: 0.52rem; color: rgba(255,255,255,0.65); text-align: center; margin-top: 2px; padding: 0 2px; line-height: 1.2; }
+
+/* Shared board */
+.board { width: 100%; display: grid; gap: 2px; margin-bottom: 0.5rem; }
+.bc { border-radius: 3px; display: flex; align-items: center; justify-content: center; position: relative; aspect-ratio: 1; min-width: 0; }
+.bc.clickable { cursor: pointer; animation: pulse-slot 1s infinite; }
+.lb {
+  position: absolute; top: -5px; right: -5px; width: 13px; height: 13px;
+  background: #d03030; border-radius: 50%; font-size: 9px; color: #fff;
+  display: flex; align-items: center; justify-content: center; font-weight: bold; z-index: 2;
+}
+@keyframes pulse-slot {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(122,212,255,0.5); }
+  50% { box-shadow: 0 0 0 4px rgba(122,212,255,0.1); }
+}
+
+/* Message */
+.msg-box {
+  background: #0c2030; border-left: 3px solid #e8a020; border-radius: 4px;
+  padding: 0.5rem 0.75rem; margin: 0.5rem 0; font-size: 0.88rem;
+  min-height: 2rem; color: #e8d090; line-height: 1.4;
+}
+
+
+/* Hand */
+.hand-area { margin: 0.75rem 0; }
+.hand-cards { display: flex; flex-wrap: wrap; }
+.hand-count { font-size: 0.8rem; color: #789aaa; margin-left: 0.4rem; }
+
+/* Action panel */
+.action-panel {
+  background: #0c2030; border: 1px solid #3a6a5a; border-radius: 8px;
+  padding: 0.75rem; margin: 0.5rem 0; display: none;
+}
+.action-panel.visible { display: block; }
+.action-panel h4 { font-size: 0.88rem; color: #b8ccd8; margin-bottom: 0.5rem; }
+.action-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.action-btns button { font-size: 0.82rem; padding: 0.45rem 0.75rem; }
+
+.divider { border: none; border-top: 1px solid #2a4a5a; margin: 0.75rem 0; }
+.info-bar { font-size: 0.75rem; color: #5a7a8a; text-align: right; }
+
+/* Gameover */
+.gameover-inner { text-align: center; padding: 1.5rem 0.5rem; }
+.gameover-inner h2 { font-size: 2rem; color: #f4c97a; margin-bottom: 0.5rem; }
+.winner-name { font-size: 1.8rem; color: #7af09a; margin: 0.75rem 0; }
+
+/* Setup subtitle */
+.subtitle { text-align: center; color: #789aaa; margin-bottom: 1.5rem; font-size: 0.9rem; letter-spacing: 1px; }
+
+</style>
+</head>
+<body>
+<main>
+
+<!-- ══ SETUP ══════════════════════════════════════════════ -->
+<div id="screen-setup" class="screen active">
+  <h1>WATERWORKS</h1>
+  <p class="subtitle">Jeu de tuyaux — Parker Brothers</p>
+
+  <label>Nombre d'équipes</label>
+  <select id="num-teams" onchange="updateTeamInputs()">
+    <option value="2">2 équipes</option>
+    <option value="3">3 équipes</option>
+  </select>
+
+  <div id="team-inputs"></div>
+
+  <button class="btn-primary btn-full" onclick="startGame()">Démarrer la partie</button>
+
+  <hr class="divider">
+  <div style="font-size:0.78rem;color:#5a7a8a;line-height:1.6;">
+    <strong style="color:#b8ccd8;">Règles :</strong> Chaque équipe construit un pipeline de 10 tuyaux.
+    Pose des bons tuyaux pour avancer. Joue des tuyaux percés chez tes adversaires pour les saboter.
+    Utilise une clé anglaise pour réparer tes fuites. Première équipe à 10 sections sans fuite gagne !
+  </div>
+</div>
+
+<!-- ══ TEAM SELECT ═════════════════════════════════════════ -->
+<div id="screen-team-select" class="screen">
+  <h2>Qui joue ce tour ?</h2>
+  <div class="info-bar" id="ts-deck-info"></div>
+  <div id="ts-overview"></div>
+  <hr class="divider">
+  <div id="ts-buttons"></div>
+</div>
+
+<!-- ══ PLAY ════════════════════════════════════════════════ -->
+<div id="screen-play" class="screen">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.4rem;">
+    <h2 id="pl-team-name" style="margin:0;"></h2>
+    <div class="info-bar" id="pl-deck-info"></div>
+  </div>
+
+  <div class="msg-box" id="pl-message"></div>
+
+  <!-- Plateau partagé -->
+  <div id="pl-board"></div>
+
+  <!-- Panel d'action -->
+  <div class="action-panel" id="action-panel">
+    <h4 id="ap-title">Que veux-tu faire ?</h4>
+    <div class="action-btns" id="ap-buttons"></div>
+  </div>
+
+  <!-- Main -->
+  <div class="hand-area">
+    <h3>Ma main <span class="hand-count" id="pl-hand-count"></span></h3>
+    <div class="hand-cards" id="pl-hand"></div>
+  </div>
+
+</div>
+
+<!-- ══ GAMEOVER ════════════════════════════════════════════ -->
+<div id="screen-gameover" class="screen">
+  <div class="gameover-inner">
+    <h2>🏆 Victoire !</h2>
+    <div class="winner-name" id="go-winner"></div>
+    <p style="color:#b8ccd8;margin-bottom:1.5rem;">a complété son pipeline !</p>
+    <div id="go-pipelines" style="text-align:left;"></div>
+    <hr class="divider">
+    <button class="btn-primary btn-full" onclick="newGame()">Nouvelle partie</button>
+  </div>
+</div>
+
+</main>
+<script>
+// ════════════════════════════════════════════════════════════
+// DONNÉES
+// ════════════════════════════════════════════════════════════
+const DEFS = {
+  cs: { id:'cs', label:'Droit',         type:'pipe',   good:true,  shape:'straight' },
+  ce: { id:'ce', label:'Coudé',         type:'pipe',   good:true,  shape:'elbow'    },
+  ct: { id:'ct', label:'En T',          type:'pipe',   good:true,  shape:'tee'      },
+  ls: { id:'ls', label:'Fuite droite',  type:'pipe',   good:false, shape:'straight' },
+  le: { id:'le', label:'Fuite coudée',  type:'pipe',   good:false, shape:'elbow'    },
+  lt: { id:'lt', label:'Fuite en T',    type:'pipe',   good:false, shape:'tee'      },
+  wr: { id:'wr', label:'Clé anglaise',  type:'wrench', good:true,  shape:null       },
+};
+
+const DECK_TEMPLATE = { cs:30, ce:25, ct:15, ls:12, le:12, lt:8, wr:8 };
+
+// Couleurs par équipe : cuivre, bleu, violet
+const TEAM_COL  = ['#d4803a', '#4a9ad4', '#a44ad4'];
+const TEAM_DARK = ['#3a1a00', '#001830', '#180028'];
+
+// Grille 2D par équipe : 3 lignes × 10 colonnes, départ ligne 1 col 0
+const GRID_ROWS = 3, GRID_COLS = 10, START_ROW = 1, START_COL = 0;
+const DR = { L: 0, R: 0, U: -1, D:  1 }; // delta-ligne selon direction de sortie
+const DC = { L:-1, R: 1, U:  0, D:  0 }; // delta-colonne selon direction de sortie
+
+// Connectivité : ouvertures par forme et rotation CSS (0°, 90°, 180°, 270°)
+// Base SVG : droit = U+D, coude = U+R, T = U+R+D (gauche fermé)
+const PIPE_OPENINGS = {
+  straight: { 0: ['U','D'], 90: ['L','R'], 180: ['U','D'], 270: ['L','R'] },
+  elbow:    { 0: ['U','R'], 90: ['R','D'], 180: ['D','L'], 270: ['L','U'] },
+  tee:      { 0: ['U','R','D'], 90: ['R','D','L'], 180: ['D','L','U'], 270: ['L','U','R'] },
+};
+const OPP = { L:'R', R:'L', U:'D', D:'U' };
+const DIR_ARROW = { L:'→', R:'←', U:'↓', D:'↑' };
+
+// ════════════════════════════════════════════════════════════
+// ÉTAT
+// ════════════════════════════════════════════════════════════
+let G = null;
+
+function freshState(names) {
+  const deck = buildDeck();
+  const teams = names.map((name, i) => ({
+    id: i, name,
+    hand: [],
+    pipeline: [], // [{cardId, isLeaky, leakCardId, rotation, row, col}]
+    pipeCount: 0,
+    nextEntry: 'L', // côté d'entrée du prochain tuyau (L/R/U/D)
+    nextPos: { row: START_ROW, col: START_COL }, // position du prochain tuyau
+  }));
+  // Deal 5 cards each
+  for (let round = 0; round < 5; round++)
+    for (const t of teams) { const c = deck.pop(); if (c) t.hand.push(c); }
+  return {
+    phase: 'team_select',
+    teams,
+    deck,
+    discard: [],
+    cur: null,   // current team index
+    selCard: null,
+    selAction: null,
+    msg: 'Sélectionne une équipe qui joue.',
+  };
+}
+
+// ════════════════════════════════════════════════════════════
+// DECK
+// ════════════════════════════════════════════════════════════
+function buildDeck() {
+  const d = [];
+  for (const [id, n] of Object.entries(DECK_TEMPLATE))
+    for (let i = 0; i < n; i++) d.push(id);
+  return shuffle(d);
+}
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function drawOne() {
+  if (G.deck.length === 0) {
+    if (G.discard.length === 0) return { card: null, msg: '⚠️ Plus aucune carte disponible.' };
+    G.deck = shuffle([...G.discard]);
+    G.discard = [];
+    return { card: G.deck.pop(), msg: '🔀 Deck remélangé avec la défausse.' };
+  }
+  return { card: G.deck.pop(), msg: null };
+}
+
+// ════════════════════════════════════════════════════════════
+// LOGIQUE PIPELINE
+// ════════════════════════════════════════════════════════════
+function validPipeCount(team) {
+  return team.pipeline.filter(s => !s.isLeaky).length;
+}
+
+function refreshCounts() {
+  for (const t of G.teams) t.pipeCount = validPipeCount(t);
+}
+
+function checkWinner() {
+  refreshCounts();
+  for (const t of G.teams) if (t.pipeCount >= 10) return t.id;
+  return null;
+}
+
+// ════════════════════════════════════════════════════════════
+// ACTIONS POSSIBLES
+// ════════════════════════════════════════════════════════════
+function getActions(teamIdx, cardIdx) {
+  const team = G.teams[teamIdx];
+  const def = DEFS[team.hand[cardIdx]];
+  const acts = ['discard'];
+
+  if (def.type === 'pipe' && def.good && team.pipeline.length < 10
+      && isInBounds(team.nextPos)) {
+    const occ = getOccupied(team);
+    if (!occ.has(`${team.nextPos.row},${team.nextPos.col}`)) {
+      const isLast = team.pipeline.length === 9;
+      if (getValidRots(def.shape, team.nextEntry, team.nextPos, occ, isLast).length > 0)
+        acts.push('place_own');
+    }
+  }
+
+  if (def.type === 'pipe' && !def.good) {
+    const canAttack = G.teams.some((t, i) =>
+      i !== teamIdx && t.pipeline.some(s => !s.isLeaky)
+    );
+    if (canAttack) acts.push('attack');
+  }
+
+  if (def.type === 'wrench' && team.pipeline.some(s => s.isLeaky))
+    acts.push('repair');
+
+  return acts;
+}
+
+// ════════════════════════════════════════════════════════════
+// CONNECTIVITÉ DES TUYAUX
+// ════════════════════════════════════════════════════════════
+
+// Rotations valides pour une forme selon la direction d'entrée courante
+function validRotsForPipe(shape, nextEntry) {
+  return [0, 90, 180, 270].filter(r => PIPE_OPENINGS[shape][r].includes(nextEntry));
+}
+
+// Calcule la nouvelle nextEntry après avoir posé un tuyau avec une rotation donnée
+function calcNextEntry(shape, rotation, entryDir) {
+  if (shape === 'tee') return entryDir; // le T maintient la direction principale
+  const openings = PIPE_OPENINGS[shape][rotation];
+  const exitDir = openings.find(o => o !== entryDir);
+  return OPP[exitDir];
+}
+
+// Libellé du bouton pour un coude selon sa rotation et la direction d'entrée
+function elbowLabel(rot, nextEntry) {
+  const openings = PIPE_OPENINGS.elbow[rot];
+  const exitDir = openings.find(o => o !== nextEntry);
+  const labels = { L: '← Gauche', R: '→ Droite', U: '↑ Haut', D: '↓ Bas' };
+  return `Coude ${labels[exitDir]}`;
+}
+
+// ────── Helpers grille 2D ──────
+
+// Map "row,col" → index pipeline pour une équipe
+function getOccupied(team) {
+  const m = new Map();
+  for (let i = 0; i < team.pipeline.length; i++) {
+    const s = team.pipeline[i];
+    m.set(`${s.row},${s.col}`, i);
+  }
+  return m;
+}
+
+function isInBounds(pos) {
+  return pos.row >= 0 && pos.row < GRID_ROWS && pos.col >= 0 && pos.col < GRID_COLS;
+}
+
+// Direction de sortie d'un tuyau (pour T : sortie = face opposée à l'entrée)
+function exitDirFor(shape, rotation, entryDir) {
+  if (shape === 'tee') return OPP[entryDir];
+  return PIPE_OPENINGS[shape][rotation].find(o => o !== entryDir);
+}
+
+// Rotations valides : connectivité + position suivante dans les bornes et libre
+// (si isLast = vrai, on ne contrôle pas la position suivante)
+function getValidRots(shape, nextEntry, nextPos, occupied, isLast) {
+  return validRotsForPipe(shape, nextEntry).filter(rot => {
+    if (isLast) return true;
+    const ed = exitDirFor(shape, rot, nextEntry);
+    const np = { row: nextPos.row + DR[ed], col: nextPos.col + DC[ed] };
+    return isInBounds(np) && !occupied.has(`${np.row},${np.col}`);
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+// EXÉCUTION DES ACTIONS
+// ════════════════════════════════════════════════════════════
+function doPlaceOwn(rotation) {
+  const team = G.teams[G.cur];
+  const cardId = team.hand.splice(G.selCard, 1)[0];
+  const shape = DEFS[cardId].shape;
+  const { row, col } = team.nextPos;
+  team.pipeline.push({ cardId, isLeaky: false, leakCardId: null, rotation, row, col });
+  const newEntry = calcNextEntry(shape, rotation, team.nextEntry);
+  team.nextEntry = newEntry;
+  // exitDir = direction de sortie du tuyau qu'on vient de poser
+  // newEntry = OPP[exitDir], donc exitDir = OPP[newEntry]
+  const ed = OPP[newEntry];
+  team.nextPos = { row: row + DR[ed], col: col + DC[ed] };
+  clearSel();
+  const w = checkWinner();
+  if (w !== null) { G.phase = 'gameover'; renderGameover(w); return; }
+  goToTeamSelect();
+}
+
+function doDiscard() {
+  const team = G.teams[G.cur];
+  const cardId = team.hand.splice(G.selCard, 1)[0];
+  G.discard.push(cardId);
+  clearSel();
+  goToTeamSelect();
+}
+
+function doAttackMode() {
+  G.selAction = 'attack';
+  G.msg = '🎯 Sélectionne une section chez un adversaire à percer.';
+  renderPlay();
+}
+
+function doRepairMode() {
+  G.selAction = 'repair';
+  G.msg = '🔧 Sélectionne une section en fuite à réparer.';
+  renderPlay();
+}
+
+function onAttackSlot(teamIdx, slotIdx) {
+  if (G.selAction !== 'attack') return;
+  const team = G.teams[G.cur];
+  const leakCardId = team.hand.splice(G.selCard, 1)[0];
+  const slot = G.teams[teamIdx].pipeline[slotIdx];
+  slot.isLeaky = true;
+  slot.leakCardId = leakCardId;
+  clearSel();
+  refreshCounts();
+  goToTeamSelect();
+}
+
+function onRepairSlot(slotIdx) {
+  if (G.selAction !== 'repair') return;
+  const team = G.teams[G.cur];
+  const wrenchId = team.hand.splice(G.selCard, 1)[0];
+  const slot = team.pipeline[slotIdx];
+  if (slot.leakCardId) G.discard.push(slot.leakCardId);
+  G.discard.push(wrenchId);
+  slot.isLeaky = false;
+  slot.leakCardId = null;
+  clearSel();
+  refreshCounts();
+  goToTeamSelect();
+}
+
+function clearSel() {
+  G.selCard = null;
+  G.selAction = null;
+}
+
+// ════════════════════════════════════════════════════════════
+// CONTRÔLEUR DE FLUX
+// ════════════════════════════════════════════════════════════
+function startGame() {
+  const n = parseInt(document.getElementById('num-teams').value);
+  const inputs = document.querySelectorAll('.tn-input');
+  const names = [...inputs].map((el, i) => el.value.trim() || el.placeholder);
+  G = freshState(names);
+  refreshCounts();
+  renderTeamSelect();
+  show('screen-team-select');
+}
+
+function selectTeam(idx) {
+  G.cur = idx;
+  G.phase = 'play';
+  clearSel();
+  const { card, msg } = drawOne();
+  if (card) G.teams[G.cur].hand.push(card);
+  G.msg = msg || 'Sélectionne une carte à jouer.';
+  renderPlay();
+  show('screen-play');
+}
+
+function goToTeamSelect() {
+  G.phase = 'team_select';
+  G.msg = '';
+  renderTeamSelect();
+  show('screen-team-select');
+}
+
+function newGame() {
+  G = null;
+  updateTeamInputs();
+  show('screen-setup');
+}
+
+// ════════════════════════════════════════════════════════════
+// SVG DES CARTES
+// ════════════════════════════════════════════════════════════
+function pipeSVG(shape, isLeak, w, h) {
+  const c = isLeak ? '#8888aa' : '#cd7f32';
+  const d = isLeak ? '#444466' : '#8b4513';
+  const hi = isLeak ? '#aaaacc' : '#e8963a';
+  w = w || 52; h = h || 76;
+  let inner = '';
+  if (shape === 'straight') {
+    inner = `<rect x="${w*.28}" y="0" width="${w*.44}" height="${h}" rx="2" fill="${d}"/>
+             <rect x="${w*.32}" y="0" width="${w*.36}" height="${h}" fill="${c}"/>
+             <rect x="${w*.38}" y="0" width="${w*.12}" height="${h}" fill="${hi}" opacity=".35"/>`;
+    if (isLeak) inner += `<ellipse cx="${w/2}" cy="${h/2}" rx="${w*.13}" ry="${w*.13}" fill="#c03030"/>`;
+  } else if (shape === 'elbow') {
+    inner = `<path d="M${w*.28} 0 L${w*.28} ${h*.45} Q${w*.28} ${h*.78} ${w*.62} ${h*.78} L${w} ${h*.78} L${w} ${h} L${w*.62} ${h} Q${w*.06} ${h} ${w*.06} ${h*.45} L${w*.06} 0 Z" fill="${d}"/>
+             <path d="M${w*.32} 0 L${w*.32} ${h*.45} Q${w*.32} ${h*.74} ${w*.62} ${h*.74} L${w} ${h*.74} L${w} ${h*.82} L${w*.62} ${h*.82} Q${w*.1} ${h*.82} ${w*.1} ${h*.45} L${w*.1} 0 Z" fill="${c}"/>`;
+    if (isLeak) inner += `<ellipse cx="${w*.25}" cy="${h*.65}" rx="${w*.12}" ry="${w*.12}" fill="#c03030"/>`;
+  } else if (shape === 'tee') {
+    // T shape : barre verticale (U+D) + branche droite (R) → ouvertures U+R+D
+    inner = `<rect x="${w*.28}" y="0" width="${w*.44}" height="${h}" rx="2" fill="${d}"/>
+             <rect x="${w*.32}" y="0" width="${w*.36}" height="${h}" fill="${c}"/>
+             <rect x="${w*.28}" y="${h*.35}" width="${w*.72}" height="${h*.3}" rx="2" fill="${d}"/>
+             <rect x="${w*.32}" y="${h*.38}" width="${w*.68}" height="${h*.24}" fill="${c}"/>
+             <rect x="${w*.38}" y="0" width="${w*.12}" height="${h}" fill="${hi}" opacity=".28"/>`;
+    if (isLeak) inner += `<ellipse cx="${w*.62}" cy="${h*.5}" rx="${w*.12}" ry="${w*.12}" fill="#c03030"/>`;
+  }
+  return `<svg viewBox="0 0 ${w} ${h}" width="80%" height="80%">${inner}</svg>`;
+}
+
+function wrenchSVG(w, h) {
+  w = w || 52; h = h || 76;
+  return `<svg viewBox="0 0 60 90" width="72%" height="72%">
+    <g transform="rotate(-20,30,45)">
+      <rect x="26" y="14" width="8" height="54" rx="4" fill="#777"/>
+      <rect x="28" y="14" width="4" height="54" rx="2" fill="#aaa" opacity=".45"/>
+      <rect x="16" y="8" width="28" height="14" rx="4" fill="#666"/>
+      <rect x="18" y="10" width="24" height="10" rx="3" fill="#999"/>
+      <circle cx="30" cy="15" r="6" fill="#555"/>
+      <rect x="20" y="62" width="6" height="14" rx="3" fill="#555"/>
+      <rect x="34" y="62" width="6" height="14" rx="3" fill="#555"/>
+      <rect x="22" y="62" width="16" height="10" rx="2" fill="#666"/>
+    </g>
+  </svg>`;
+}
+
+function cardHTML(cardId, selected, idx) {
+  const def = DEFS[cardId];
+  let svg, cls;
+  if (def.type === 'wrench') {
+    svg = wrenchSVG(52, 72);
+    cls = 'card wrench-card';
+  } else if (def.good) {
+    svg = pipeSVG(def.shape, false, 52, 72);
+    cls = 'card good';
+  } else {
+    svg = pipeSVG(def.shape, true, 52, 72);
+    cls = 'card leak';
+  }
+  if (selected) cls += ' selected';
+  const click = idx !== undefined ? `onclick="selectCard(${idx})"` : '';
+  return `<div class="${cls}" ${click} title="${def.label}">${svg}<span class="card-label">${def.label}</span></div>`;
+}
+
+// ════════════════════════════════════════════════════════════
+// PLATEAU PARTAGÉ
+// ════════════════════════════════════════════════════════════
+
+// SVG d'un tuyau (30×30 viewBox) avec rotation CSS appliquée
+// Base : droit = U+D, coude = U+R, T = U+R+D (gauche fermé)
+function boardPipeSVG(shape, isLeaky, sz, rotation) {
+  if (rotation == null) rotation = 90;
+  const f = isLeaky ? '#b04040' : '#4ab04a';
+  let p = '';
+  if (shape === 'straight')
+    p = `<rect x="9" y="0" width="12" height="30" fill="${f}"/>`;
+  else if (shape === 'elbow')
+    p = `<path d="M9 0 L9 14 Q9 24 19 24 L30 24 L30 30 L19 30 Q3 30 3 14 L3 0 Z" fill="${f}"/>`;
+  else if (shape === 'tee')
+    // Barre verticale U+D + branche droite R → ouvertures U+R+D, gauche fermé
+    p = `<rect x="9" y="0" width="12" height="30" fill="${f}"/>
+         <rect x="9" y="10" width="21" height="10" fill="${f}"/>`;
+  return `<svg viewBox="0 0 30 30" width="88%" height="88%" style="display:block;transform:rotate(${rotation}deg)">${p}</svg>`;
+}
+
+function renderBoard(clickable = false, context = null) {
+  let html = '';
+
+  for (let ti = 0; ti < G.teams.length; ti++) {
+    const team = G.teams[ti];
+    const col  = TEAM_COL[ti];
+    const dark = TEAM_DARK[ti];
+    const isActive = G.cur !== null && ti === G.cur;
+    const occ = getOccupied(team);
+
+    // En-tête équipe
+    const ring = isActive ? `outline:2px solid ${col};` : '';
+    html += `<div style="display:flex;align-items:center;gap:0.5rem;${ring}border-radius:4px;padding:2px 6px;margin:0.3rem 0 0.1rem;">
+      <span style="color:${col};font-weight:bold;font-size:0.88rem;">🚰 ${team.name}</span>
+      <span style="font-size:0.75rem;color:#789aaa;">${team.pipeCount}/10</span>
+    </div>`;
+
+    // Grille 2D : GRID_ROWS lignes × GRID_COLS colonnes
+    html += `<div style="display:grid;grid-template-columns:repeat(${GRID_COLS},1fr);gap:2px;margin-bottom:0.3rem;">`;
+
+    for (let r = 0; r < GRID_ROWS; r++) {
+      for (let c = 0; c < GRID_COLS; c++) {
+        const si   = occ.get(`${r},${c}`);
+        const slot = si !== undefined ? team.pipeline[si] : null;
+        const isNext = !slot && isInBounds(team.nextPos) && team.pipeline.length < 10
+                       && r === team.nextPos.row && c === team.nextPos.col;
+
+        const canAtk = clickable && context === 'attack' && ti !== G.cur && !!slot && !slot.isLeaky;
+        const canRep = clickable && context === 'repair' && ti === G.cur && !!slot && slot.isLeaky;
+        const canClick = canAtk || canRep;
+
+        let bg = '#0a1520', border = '1px solid #0d1a25';
+        if (slot) {
+          bg = slot.isLeaky ? '#2e1818' : dark;
+          border = slot.isLeaky ? '1px solid #c03030' : `1px solid ${col}`;
+        } else if (isNext) {
+          bg = '#0d1c2e';
+          border = `1px dashed ${col}${isActive ? 'bb' : '55'}`;
+        }
+        if (canClick) border = '2px solid #7ad4ff';
+
+        const cb = canClick
+          ? (context === 'attack' ? `onclick="onAttackSlot(${ti},${si})"` : `onclick="onRepairSlot(${si})"`)
+          : '';
+
+        html += `<div class="bc${canClick ? ' clickable' : ''}" style="background:${bg};border:${border}" ${cb}>`;
+        if (slot) {
+          html += boardPipeSVG(DEFS[slot.cardId].shape, slot.isLeaky, null, slot.rotation);
+          if (slot.isLeaky) html += '<div class="lb">!</div>';
+        } else if (isNext) {
+          html += `<div style="width:20%;height:20%;border-radius:50%;background:${col};opacity:${isActive ? 0.7 : 0.35}"></div>`;
+        }
+        html += '</div>';
+      }
+    }
+    html += '</div>';
+
+    if (ti < G.teams.length - 1) html += '<hr class="divider">';
+  }
+
+  return html;
+}
+
+// ════════════════════════════════════════════════════════════
+// ÉCRANS
+// ════════════════════════════════════════════════════════════
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function updateTeamInputs() {
+  const n = parseInt(document.getElementById('num-teams').value);
+  const defaults = ['Équipe A', 'Équipe B', 'Équipe C'];
+  let html = '';
+  for (let i = 0; i < n; i++)
+    html += `<input type="text" class="tn-input" placeholder="${defaults[i]}" maxlength="20">`;
+  document.getElementById('team-inputs').innerHTML = html;
+}
+
+function renderTeamSelect() {
+  document.getElementById('ts-deck-info').textContent =
+    `Deck : ${G.deck.length} cartes | Défausse : ${G.discard.length}`;
+
+  document.getElementById('ts-overview').innerHTML = renderBoard();
+
+  let btns = '<p style="color:#b8ccd8;font-size:0.88rem;margin-bottom:0.4rem;">Qui joue maintenant ?</p>';
+  for (const t of G.teams)
+    btns += `<button class="btn-primary btn-team" onclick="selectTeam(${t.id})" style="border-left:4px solid ${TEAM_COL[t.id]}">${t.name}</button>`;
+  document.getElementById('ts-buttons').innerHTML = btns;
+}
+
+function renderPlay() {
+  const team = G.teams[G.cur];
+  document.getElementById('pl-team-name').textContent = team.name;
+  document.getElementById('pl-deck-info').textContent = `Deck: ${G.deck.length} | Déf: ${G.discard.length}`;
+  document.getElementById('pl-message').textContent = G.msg;
+
+  // Plateau partagé (cliquable selon l'action en cours)
+  const context = G.selAction === 'attack' ? 'attack' : G.selAction === 'repair' ? 'repair' : null;
+  document.getElementById('pl-board').innerHTML = renderBoard(!!context, context);
+
+  // Main
+  let hand = '';
+  for (let i = 0; i < team.hand.length; i++)
+    hand += cardHTML(team.hand[i], i === G.selCard, i);
+  document.getElementById('pl-hand').innerHTML = hand;
+  document.getElementById('pl-hand-count').textContent = `(${team.hand.length}/5)`;
+
+  // Panel d'action
+  const panel = document.getElementById('action-panel');
+  if (G.selCard === null) {
+    panel.classList.remove('visible');
+  } else {
+    panel.classList.add('visible');
+    const def = DEFS[team.hand[G.selCard]];
+    const acts = getActions(G.cur, G.selCard);
+    const showDir = def.type === 'pipe' && def.good && team.pipeline.length < 10;
+    document.getElementById('ap-title').textContent =
+      `Carte : ${def.label}${showDir ? ' — pipeline ' + DIR_ARROW[team.nextEntry] : ''}`;
+    let btns = '';
+    if (acts.includes('place_own')) {
+      const occ = getOccupied(team);
+      const isLast = team.pipeline.length === 9;
+      const valids = getValidRots(def.shape, team.nextEntry, team.nextPos, occ, isLast);
+      if (def.shape === 'elbow') {
+        for (const rot of valids)
+          btns += `<button class="btn-primary" onclick="doPlaceOwn(${rot})">${elbowLabel(rot, team.nextEntry)}</button>`;
+      } else if (valids.length > 0) {
+        btns += `<button class="btn-primary" onclick="doPlaceOwn(${valids[0]})">Poser</button>`;
+      }
+    }
+    if (acts.includes('attack'))    btns += `<button class="btn-danger" onclick="doAttackMode()">Saboter</button>`;
+    if (acts.includes('repair'))    btns += `<button class="btn-success" onclick="doRepairMode()">Réparer</button>`;
+    if (acts.includes('discard'))   btns += `<button class="btn-secondary" onclick="doDiscard()">Défausser</button>`;
+    document.getElementById('ap-buttons').innerHTML = btns;
+  }
+}
+
+function renderGameover(winnerIdx) {
+  const w = G.teams[winnerIdx];
+  document.getElementById('go-winner').textContent = w.name;
+  document.getElementById('go-pipelines').innerHTML = renderBoard();
+  show('screen-gameover');
+}
+
+function selectCard(idx) {
+  if (G.selCard === idx) {
+    clearSel();
+  } else {
+    G.selCard = idx;
+    G.selAction = null;
+    G.msg = 'Que veux-tu faire avec cette carte ?';
+  }
+  renderPlay();
+}
+
+// ════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════
+updateTeamInputs();
+</script>
+</body>
+</html>
